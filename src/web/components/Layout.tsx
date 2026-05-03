@@ -10,9 +10,13 @@ import {
   Menu,
   X,
   ChevronRight,
+  LogOut,
+  User,
 } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "../store";
+import { useAuthStore } from "../store/auth";
+import { signOut } from "../lib/auth-client";
 
 const navItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -26,13 +30,17 @@ const navItems = [
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { classrooms, students: _s, assignments } = {
-    classrooms: useStore((s) => s.classrooms),
-    students: useStore((s) => s.classrooms.reduce((acc, c) => acc + c.students.length, 0)),
-    assignments: useStore((s) => s.assignments),
-  };
+  const { user, logout } = useAuthStore();
+  const classrooms = useStore((s) => s.classrooms);
+  const assignments = useStore((s) => s.assignments);
   const totalStudents = classrooms.reduce((a, c) => a + c.students.length, 0);
   const gradedCount = assignments.filter((a) => a.status === "graded").length;
+
+  async function handleLogout() {
+    await signOut();
+    logout();
+    window.location.href = "/login";
+  }
 
   return (
     <div style={{ display: "flex", height: "100vh", overflow: "hidden" }}>
@@ -111,11 +119,36 @@ export function Layout({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        {/* Footer */}
-        <div style={{ padding: "12px 16px", borderTop: "1px solid oklch(0.18 0.022 250)" }}>
-          <div style={{ fontSize: "10px", color: "oklch(0.35 0.03 230)", textAlign: "center", fontFamily: "var(--font-mono)" }}>
-            MVP v1.0 — Local Mode
-          </div>
+        {/* User footer */}
+        <div style={{ padding: "12px", borderTop: "1px solid oklch(0.18 0.022 250)" }}>
+          {user ? (
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              {/* Avatar */}
+              <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: "linear-gradient(135deg, oklch(0.55 0.22 250), oklch(0.65 0.20 195))", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                {user.image
+                  ? <img src={user.image} style={{ width: "32px", height: "32px", borderRadius: "50%", objectFit: "cover" }} />
+                  : <User size={16} color="white" />
+                }
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: "12px", fontWeight: 600, color: "white", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{user.name}</div>
+                <div style={{ fontSize: "10px", color: "oklch(0.55 0.10 250)", fontFamily: "var(--font-mono)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{user.role}</div>
+              </div>
+              <button
+                onClick={handleLogout}
+                title="Sign out"
+                style={{ background: "none", border: "none", cursor: "pointer", color: "oklch(0.45 0.04 230)", padding: "4px", borderRadius: "4px", flexShrink: 0, display: "flex", alignItems: "center" }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = "oklch(0.70 0.15 15)")}
+                onMouseLeave={(e) => (e.currentTarget.style.color = "oklch(0.45 0.04 230)")}
+              >
+                <LogOut size={14} />
+              </button>
+            </div>
+          ) : (
+            <div style={{ fontSize: "10px", color: "oklch(0.35 0.03 230)", textAlign: "center", fontFamily: "var(--font-mono)" }}>
+              Not signed in
+            </div>
+          )}
         </div>
       </aside>
 
